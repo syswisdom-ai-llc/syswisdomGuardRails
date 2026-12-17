@@ -92,6 +92,11 @@ const upload = multer({
 });
 
 // ── Normalize raw API response into flat issue list ────────────────────────────
+// Wisdom Formula profile behind overall_score (aiQuality spec/wisdom_formula.md).
+// The data-quality API (aiQuality dataQuality/main.py) weights C/K/V as 0.35 / 0.30 / 0.35.
+const SCORE_PROFILE = 'data-quality-v1';
+const SCORE_PROFILE_WEIGHTS = '0.35 / 0.30 / 0.35';
+
 function normalizeIssues(api) {
   const issues = [];
 
@@ -170,6 +175,7 @@ app.post('/analyze', upload.single('file'), async (req, res) => {
       row_count:         api.row_count,
       column_count:      api.column_count,
       overall_score:     api.overall_score,
+      score_profile:     api.score_profile ?? SCORE_PROFILE,
       completeness_score: api.completeness?.score ?? null,
       consistency_score:  api.consistency?.score  ?? null,
       validity_score:     api.validity?.score     ?? null,
@@ -330,6 +336,7 @@ app.get('/report/:id', (req, res) => {
     '  SCORE BREAKDOWN  (Wisdom Formula Components)',
     SEP,
     `  Overall Score:  ${record.overall_score}%`,
+    `  Profile:        ${record.score_profile ?? SCORE_PROFILE} (C / K / V weights ${SCORE_PROFILE_WEIGHTS})`,
     `  Completeness:   ${record.completeness_score}%   (are all expected values present?)`,
     `  Consistency:    ${record.consistency_score}%   (are types and formats uniform?)`,
     `  Validity:       ${record.validity_score}%   (are values within expected ranges?)`,
@@ -392,6 +399,7 @@ app.get('/history', (_req, res) => {
     filename:      a.filename,
     timestamp:     a.timestamp,
     overall_score: a.overall_score,
+    score_profile: a.score_profile ?? SCORE_PROFILE,
     total:         a.issues.length,
     approved:      a.issues.filter(i => i.approval?.is_real === true).length,
     rejected:      a.issues.filter(i => i.approval?.is_real === false).length,
@@ -663,6 +671,7 @@ app.post('/hf/load', async (req, res) => {
       row_count:          api.row_count,
       column_count:       api.column_count,
       overall_score:      api.overall_score,
+      score_profile:      api.score_profile ?? SCORE_PROFILE,
       completeness_score: api.completeness?.score ?? null,
       consistency_score:  api.consistency?.score  ?? null,
       validity_score:     api.validity?.score      ?? null,

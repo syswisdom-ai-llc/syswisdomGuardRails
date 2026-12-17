@@ -497,3 +497,25 @@ test('TEST 11: GET /training-export returns labeled training dataset', async () 
     }
   }
 });
+
+// ═════════════════════════════════════════════════════════════════════════════
+// TEST 12: overall_score names its Wisdom Formula profile (aiQuality spec/wisdom_formula.md)
+// ═════════════════════════════════════════════════════════════════════════════
+test('TEST 12: report and history name the data-quality-v1 scoring profile', async () => {
+  const testId = 'test-report-profile-001';
+  const analyses = readJSON(TEST_ANALYSES_FILE, { records: [] });
+  writeJSON(TEST_ANALYSES_FILE, { records: [{
+    id: testId, filename: 'profile.csv', file_size: 1, timestamp: new Date().toISOString(),
+    row_count: 1, column_count: 1, overall_score: 80, completeness_score: 80,
+    consistency_score: 80, validity_score: 80, issues: []
+  }, ...analyses.records] });
+
+  const report = await request('GET', `/report/${testId}`, null);
+  assert.equal(report.status, 200);
+  assert.ok(report.body.report.includes('data-quality-v1'), 'Report should name the scoring profile');
+  assert.ok(report.body.report.includes('0.35 / 0.30 / 0.35'), 'Report should show the profile weights');
+
+  const history = await request('GET', '/history', null);
+  const row = history.body.records.find(r => r.id === testId);
+  assert.equal(row.score_profile, 'data-quality-v1', 'Old records default to data-quality-v1');
+});
